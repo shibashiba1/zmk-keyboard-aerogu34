@@ -18,6 +18,10 @@
 //     音声入力: Jumpモードの ,+. = iPadの言語を切り替えてからiPad純正の音声入力（&jump_dict）／
 //     .+/ = iPadのキーボードの言語の切り替え（Ctrl+Space）。前提: iPadのJump Desktopの設定
 //     「Switch Languages On」が This iPad（Jumpの中のCtrl+SpaceがiPadの言語を切り替える）
+//   - v1.9.5 Jumpモードの音声入力の手直し: ,+. を「iPadを日本語に → 地球儀+D → iPadを英語に戻す」の
+//     1回押しにした。始めるときも止めるときも同じキー。iPadが英語の状態で押す（言語をちょうど2回
+//     入れ替えるので、押す前の言語に戻る）。前提: iPadの設定「音声入力言語」が日本語だけ
+//     （音声入力の最中にiPadを英語に戻しても、日本語のまま聞き取りが続く。本人の実機 2026-11-27・28）
 // =====================================================================
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 150
@@ -196,10 +200,11 @@
             layers = <PAD>;
         };
 
-        // カンマ+ピリオド = 音声入力（Jumpモード用・v1.9.4）
-        // iPadのキーボードの言語を切り替えてから、iPad純正の音声入力を始める（&jump_dict）。
-        // Jump Desktopの中では、iPadが英語のときは母艦で変換でき、日本語のときは音声入力が
-        // 日本語を聞き取る（本人の実機 2026-11-26）。ふだんは英語なので、押すと日本語になって始まる
+        // カンマ+ピリオド = 音声入力の開始・終了（Jumpモード用・v1.9.4。v1.9.5で作り替え）
+        // iPadを日本語に切り替える → 地球儀+D → iPadを英語に戻す、を1回で行う（&jump_dict）。
+        // 地球儀+Dは、iPadが日本語のときだけ効く（英語のときは始まらない。本人の実機 2026-11-28）。
+        // 音声入力は、最中にiPadを英語に戻しても日本語のまま続く（本人の実機 2026-11-27・28）。
+        // ＝始めるときも止めるときも同じ並びで済み、英語から押せば、押し終わるとiPadは英語に戻っている
         dictation_jump {
             bindings = <&jump_dict>;
             key-positions = <27 28>;
@@ -207,7 +212,7 @@
         };
 
         // ピリオド+スラッシュ = iPadのキーボードの言語の切り替え（Jumpモード用・v1.9.4）: Ctrl+Space を1回（&ipad_lang）
-        // 音声入力の後に英語へ戻すとき・文字を打って左下にiPadの変換候補（黒い帯）が出たときに押す
+        // 文字を打って左下にiPadの変換候補（黒い帯）が出たときに押す（v1.9.5: 音声入力の後は ,+. が自分で英語に戻す）
         ipad_lang_jump {
             bindings = <&ipad_lang>;
             key-positions = <28 29>;
@@ -312,15 +317,21 @@
             label = "JUMP_ALFRED";
         };
 
-        // Jumpモードの音声入力（v1.9.4）: Ctrl+Space を0.06秒（iPadの言語を切り替える）→ 0.6秒待つ →
-        // 地球儀を押したまま D（iPad純正の音声入力。ここの長さは globe_d と同じ）。
-        // iPadが英語の状態で押す前提（日本語になって始まる）。
-        // iPadが日本語の状態で押すと、英語になってから始まってしまう（そのときは .+/ で言語を直す）
+        // Jumpモードの音声入力の開始・終了（v1.9.5）: Ctrl+Space を0.06秒（iPadを日本語に）→ 0.6秒待つ →
+        // 地球儀を押したまま D（iPad純正の音声入力の開始／終了。ここの長さは globe_d と同じ）→ 0.3秒待つ →
+        // Ctrl+Space を0.06秒（iPadを英語に戻す）。合計 約1.1秒。
+        // iPadが英語の状態で押す前提。始めるときも止めるときも同じ並び:
+        //   始め: 英語 → 日本語 → 音声入力が始まる → 英語（聞き取りは日本語のまま続く）
+        //   終わり: 英語 → 日本語 → 音声入力が止まる → 英語
+        // iPadが日本語の状態（文字を打つと左下に黒い帯）で押すと、音声入力は変わらず、言語も日本語のまま
+        // （英語の間に地球儀+Dが出るので、母艦に d が入ることがある）。そのときは先に .+/ で英語に直す
         jump_dict: jump_dict {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
             bindings = <&macro_tap_time 60>, <&macro_wait_time 600>, <&macro_tap &kp LC(SPACE)>,
-                       <&macro_tap_time 30>, <&macro_wait_time 15>, <&macro_press &kp GLOBE>, <&macro_tap &kp D>, <&macro_release &kp GLOBE>;
+                       <&macro_tap_time 30>, <&macro_wait_time 15>, <&macro_press &kp GLOBE>, <&macro_tap &kp D>,
+                       <&macro_wait_time 300>, <&macro_release &kp GLOBE>,
+                       <&macro_tap_time 60>, <&macro_wait_time 15>, <&macro_tap &kp LC(SPACE)>;
             label = "JUMP_DICT";
         };
 
