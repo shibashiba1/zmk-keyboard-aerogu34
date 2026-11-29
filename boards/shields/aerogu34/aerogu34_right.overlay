@@ -31,7 +31,8 @@
      * 保存済みの値は使われず、下に書いた値が使われる（DYA Studio からは rscrl2 として
      * 引き続き調整できる）。下の値は 2026-11-15 の DYA Studio の画面（変更前）と同じ:
      *   倍率 0.48x（= 12/25）・軸スナップ Y・しきい値 15・250ms・Y軸を反転・XY→スクロール。
-     * Jumpモード中は、この後ろの jscroll がさらに 1/10 にする（0.48 x 0.1 = 約 0.05x）。 */
+     * v1.9.6: この後ろで、iPadの層（Pad）が有効な間は pscroll が 2/3 にし、
+     * Jumpモード中は jscrl2 がさらに 3/20 にする（合計は下の「スクロールの速さの一覧」）。 */
     processor-label = "rscrl2";
     x-codes = <INPUT_REL_X>;
     y-codes = <INPUT_REL_Y>;
@@ -86,22 +87,66 @@
         timeout-ms = <300>;
     };
 
-    /* v1.9: Jumpモード用のスクロール縮小（jscroll）
-     * iPadのJump Desktop経由では、母艦Macのスクロールが約10倍速くなる
-     * （実測: 通常 0.48x に対し、Jump経由は 0.05x で快適）。
-     * rscroll（XY→スクロール変換）の直後に置き、スクロールの信号だけを 1/10 にする。
-     * active-layers = BIT(12) = keymapのJUMP層が有効な間だけ働く。
-     * それ以外（Mac直結・iPad単体・Win・Android）は素通しで、rscrollの値のまま。
-     * 倍率は DYA Studio のトラックボール設定で jscroll を選んで変えられる。
+    /* v1.9.6: iPad用のスクロール縮小（pscroll）
+     * iPadでのスクロールを、Macなどより遅くするために追加。
+     * iPadの層のときだけ、キーボード側でスクロールを遅くする。
+     * rscrl2（XY→スクロール変換）の直後に置き、スクロールの信号だけを 2/3 にする。
+     * active-layers = BIT(6) = 64 = keymapのPAD層が有効な間だけ働く
+     * （→Pad・→Pad2 のどちらで入っても同じ層＝iPad ProにもiPad miniにも効く。
+     *   働くかどうかは、接続先ではなく層で決まる。
+     *   keymapのPADの番号を変えたら、ここも合わせる）。
+     * それ以外（Mac・Win・Androidの層）は素通しで、rscrl2の値のまま。
+     *
+     * スクロールの速さの一覧（玉の動きに対する倍率。このファイルの値のまま使うとき
+     * ＝DYA Studio で保存した値が無いとき）:
+     *   Mac・Win・Android = rscrl2                    = 12/25              = 0.48
+     *   iPad              = rscrl2 x pscroll          = 12/25 x 2/3        = 0.32
+     *   iPad＋Jumpモード  = rscrl2 x pscroll x jscrl2 = 12/25 x 2/3 x 3/20 = 0.048（v1.9.5までと同じ）
+     *
+     * iPadの速さを変えるには、下の scale-multiplier / scale-divisor を書き換える。
+     * Jumpモードの速さを変えたくなければ、同時に jscrl2 を「1/10 ÷ pscroll」に直す:
+     *   pscroll 3/4 → jscrl2 2/15 ／ pscroll 2/3 → jscrl2 3/20 ／ pscroll 1/2 → jscrl2 1/5
+     * （DYA Studio のトラックボール設定で pscroll を選んで変えることもできる。
+     *   その場合も、Jumpモードの速さは同じ割合で変わる）
      * track-remainders で端数を持ち越すため、細かい動きも合計では取りこぼさない。 */
-    jump_scroll_runtime_input_processor: jump_scroll_runtime_input_processor {
+    pad_scroll_runtime_input_processor: pad_scroll_runtime_input_processor {
         compatible = "zmk,input-processor-runtime";
-        processor-label = "jscroll";
+        processor-label = "pscroll";
         type = <INPUT_EV_REL>;
         x-codes = <INPUT_REL_HWHEEL>;
         y-codes = <INPUT_REL_WHEEL>;
-        scale-multiplier = <1>;
-        scale-divisor = <10>;
+        scale-multiplier = <2>;
+        scale-divisor = <3>;
+        rotation-degrees = <0>;
+        track-remainders;
+        active-layers = <64>;
+
+        #input-processor-cells = <0>;
+    };
+
+    /* v1.9: Jumpモード用のスクロール縮小
+     * （v1.9.6: 名前を jscroll から jscrl2 に、値を 1/10 から 3/20 に変えた）
+     * iPadのJump Desktop経由では、母艦Macのスクロールが約10倍速くなる
+     * （実測: 通常 0.48x に対し、Jump経由は 0.05x で快適）。
+     * pscroll の直後に置き、スクロールの信号をさらに縮める。
+     * active-layers = BIT(12) = keymapのJUMP層が有効な間だけ働く。
+     * v1.9.6: このキーマップのふつうの操作では、Jumpモードが入っている間は
+     * iPadの層（PAD）も有効になっている（入切キーはPadNavにしか無く、→Mac などで
+     * 別の層へ移るとJumpも切れる）ので、手前の pscroll（2/3）も働く。
+     * 合計を今までと同じ約 0.05x に保つため、ここを 1/10 ÷ 2/3 = 3/20 にした
+     * （12/25 x 2/3 x 3/20 = 0.048）。
+     * 名前を変えたのは、実機に jscroll の保存値が残っていても、それを使わせず、
+     * ここに書いた値を確実に使わせるため（rscrl2 と同じ理由）。
+     * 倍率は DYA Studio のトラックボール設定で jscrl2 を選んで変えられる。
+     * track-remainders で端数を持ち越すため、細かい動きも合計では取りこぼさない。 */
+    jump_scroll_runtime_input_processor: jump_scroll_runtime_input_processor {
+        compatible = "zmk,input-processor-runtime";
+        processor-label = "jscrl2";
+        type = <INPUT_EV_REL>;
+        x-codes = <INPUT_REL_HWHEEL>;
+        y-codes = <INPUT_REL_WHEEL>;
+        scale-multiplier = <3>;
+        scale-divisor = <20>;
         rotation-degrees = <0>;
         track-remainders;
         active-layers = <4096>;
@@ -121,12 +166,15 @@
          *     (v1.6: クリック延命は&mkp_input_listener側の同プロセッサ適用で実現。
          *      upstream既定は 4 1000)
          *   scroll_runtime - convert XY -> scroll on SymNum layer only
-         *   jump_scroll_runtime - v1.9: scale scroll to 1/10 while the Jump layer is on */
+         *   pad_scroll_runtime - v1.9.6: scale scroll to 2/3 while the Pad (iPad) layer is on
+         *   jump_scroll_runtime - v1.9: scale scroll further while the Jump layer is on
+         *     (v1.9.6: 3/20, so that Pad 2/3 x Jump 3/20 = 1/10 as before) */
         input-processors = <&deadzone_processor
                             &zip_xy_transform (INPUT_TRANSFORM_X_INVERT | INPUT_TRANSFORM_Y_INVERT)
                             &mouse_runtime_input_processor
                             &zip_temp_layer 11 400
                             &scroll_runtime_input_processor
+                            &pad_scroll_runtime_input_processor
                             &jump_scroll_runtime_input_processor
                             &zip_y_boost 6 5>;
     };
