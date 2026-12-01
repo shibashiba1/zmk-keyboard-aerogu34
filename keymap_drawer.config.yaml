@@ -16,5 +16,8 @@ parse_config:
     "&pad_right": "窓 右"
     "&pad_up": "窓 上"
     "&pad_down": "窓 下"
+    "&pad_apps": "アプリ一覧"
+    "&pad_prev": "前のアプリ"
+    "&pad_next": "次のアプリ"
     "&studio_unlock": "Studio解錠"
     "&bootloader": "BOOT"

@@ -1,5 +1,5 @@
 // =====================================================================
-// Aerogu34 keymap — Hiro版 v1.4（LiNEA40からの移植）
+// Aerogu34 keymap（LiNEA40からの移植）
 // 設計メモ:
 //   - レイヤー番号は必ず下のdefineで参照する（番号直書き禁止・LiNEA40の轍を踏まない）
 //   - ベース3段30キーはLiNEA40と同一。下段11キー→親指4キーへ再編
@@ -22,6 +22,13 @@
 //     1回押しにした。始めるときも止めるときも同じキー。iPadが英語の状態で押す（言語をちょうど2回
 //     入れ替えるので、押す前の言語に戻る）。前提: iPadの設定「音声入力言語」が日本語だけ
 //     （音声入力の最中にiPadを英語に戻しても、日本語のまま聞き取りが続く。本人の実機 2026-11-27・28）
+//   - v1.9.6 iPadのスクロール: iPadの層（PAD）が有効な間だけ、右overlayの部品がスクロールを縮める
+//     （このファイルの変更は無し）
+//   - v1.9.7 iPadのアプリの切り替え用のキー: PadNavの E = 地球儀+↑・S/F = 地球儀+←／→ を送る
+//     （iPadで、アプリの一覧・前のアプリ／次のアプリを出すショートカットとして使う想定。
+//     キーボードが保証するのは、このキーを送る所まで）。Jumpモード中は、同じ位置を母艦用のキーのまま残す
+//     （E = Mission Controlの合図・S/F = Ctrl+←／→。Jump Nav層）。
+//     iPadのスクロール縮小は、右overlayの pscrl2・jscrl3（v1.9.6の pscroll・jscrl2 から値と名前を変えた）
 // =====================================================================
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 150
@@ -39,14 +46,14 @@
 #define WIN_NAV  3
 #define AND      4
 #define AND_NAV  5
-#define PAD      6
+#define PAD      6   // 右overlayのpscrl2（iPadのスクロール縮小）がBIT(6)で連動
 #define PAD_NAV  7
 #define SYM      8   // 記号＋テンキー（右overlayのスクロール指定と連動）
 #define FUN      9
 #define ADJ      10  // SYM+FUN同時押しで出現
 #define MSE      11  // 自動マウスレイヤー（右overlayのAML指定と連動）
 // ---- Jumpモード（v1.9）。12以降は「透過が基本」の上乗せ層 ----
-#define JUMP     12  // PadNavのQで入切。右overlayのjscroll（スクロール1/10）がBIT(12)で連動
+#define JUMP     12  // PadNavのQで入切。右overlayのjscrl3（Jumpモードのスクロール縮小）がBIT(12)で連動
 #define JUMP_NAV 13  // 以下4つは条件付きレイヤー（JUMPと対の層が両方有効な間だけ自動で重なる）。
 #define JUMP_SYM 14  //   コンボは「最上位の有効層」で判定されるため、Nav/Sym/Fn/Mseの間は
 #define JUMP_FUN 15  //   これらが最上位になり、Jump用コンボが誤発動しない
@@ -302,6 +309,30 @@
             bindings = <&macro_press &kp LCTRL &kp GLOBE>, <&macro_tap &kp DOWN>, <&macro_release &kp GLOBE &kp LCTRL>;
             label = "PAD_DOWN";
         };
+        // iPadのアプリの切り替え用（v1.9.7）: 地球儀を押したまま、矢印を1回押す。作りは pad_full と同じ。
+        // Ctrlは押さない（Ctrlを足すと、上のウインドウ操作になる）。キーを押し続けても、送るのは1回。
+        // iPadがこのキーをどう扱うかは、iPadOSの版と設定による（下の「想定」は、iPadのショートカットとしての使い道）
+        // 地球儀+↑ を送る（想定: アプリの一覧＝Exposé）
+        pad_apps: pad_apps {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp GLOBE>, <&macro_tap &kp UP>, <&macro_release &kp GLOBE>;
+            label = "PAD_APPS";
+        };
+        // 地球儀+← を送る（想定: 前のアプリ）
+        pad_prev: pad_prev {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp GLOBE>, <&macro_tap &kp LEFT>, <&macro_release &kp GLOBE>;
+            label = "PAD_PREV";
+        };
+        // 地球儀+→ を送る（想定: 次のアプリ）
+        pad_next: pad_next {
+            compatible = "zmk,behavior-macro";
+            #binding-cells = <0>;
+            bindings = <&macro_press &kp GLOBE>, <&macro_tap &kp RIGHT>, <&macro_release &kp GLOBE>;
+            label = "PAD_NEXT";
+        };
 
         // JumpモードのAlfred用（v1.9.4）: Cmdを離す → 0.05秒待つ → 合図（Ctrl+Option+L）を0.1秒出す。
         // v1.9.3までは「Cmdを隠すのと合図を出すのが同じ瞬間・合図の長さはSpaceを押している間」で、
@@ -432,11 +463,15 @@
         // v1.9.3: 右手の I/J/L/,/; = iPadのウインドウ操作（上・左・右・下・フルスクリーン）。
         //         Macのナビ層の「左半分・右半分・最大化」と同じ位置にそろえた。
         //         以前ここにあった母艦用のキーは、Jump Nav層（13）に移した
+        // v1.9.7: 左手の E = 地球儀+↑・S/F = 地球儀+←／→ を送る（iPadのアプリの一覧・前のアプリ／次のアプリ用）。
+        //         Macのナビ層の「Mission Control・デスクトップの左右」と同じ位置にそろえた。
+        //         以前ここにあった Ctrl+←／→ は、Jump Nav層（13）に移した
+        //         （E は、v1.9 から Jump Nav層に Mission Controlの合図がある）
         Pad_Nav {
             display-name = "PadNav";
             bindings = <
-&tog JUMP  &kp LC(LS(TAB))  &kp LC(UP)     &kp LC(TAB)    &kp LC(J)              &kp LC(LA(D))  &kp LC(LA(E))     &pad_up        &kp LC(LA(T))      &kp LC(LA(G))
-&trans  &kp LC(LEFT)     &kp LS(LG(T))  &kp LC(RIGHT)  &kp SPACE              &kp LC(K)      &pad_left         &kp LG(H)      &pad_right         &pad_full
+&tog JUMP  &kp LC(LS(TAB))  &pad_apps      &kp LC(TAB)    &kp LC(J)              &kp LC(LA(D))  &kp LC(LA(E))     &pad_up        &kp LC(LA(T))      &kp LC(LA(G))
+&trans  &pad_prev        &kp LS(LG(T))  &pad_next      &kp SPACE              &kp LC(K)      &pad_left         &kp LG(H)      &pad_right         &pad_full
 &trans  &kp LG(LEFT)     &kp LC(DOWN)   &kp LG(RIGHT)  &kp LC(LG(SPACE))      &kp LC(SEMI)   &trans            &pad_down      &trans             &trans
                          &trans         &trans                                &trans         &trans
             >;
@@ -507,12 +542,17 @@
         // v1.9.3: 右手の I/J/L/,/; = 母艦用のキー（Ctrl+Option+F/←/→/Enter・F19）。
         //         v1.9.2まではPad Navにあったもの。Pad Nav側がiPadのウインドウ操作になったので、
         //         ここに同じキーを置いて、Jumpモード中の動きを変えないようにした
+        // v1.9.7: 左手の S/F = 母艦のデスクトップの左右（Ctrl+←／→）。v1.9.6まではPad Navにあったもの。
+        //         Pad Nav側が地球儀+←／→（iPadのアプリの切り替え用）になったので、ここに同じキーを置いて、
+        //         Jumpモード中の動きを変えないようにした。
+        //         この層はSym層（8）・Adjust層（10）より上にあるので、ナビとSymを同時に押している間は、
+        //         S/Fの位置で、Symの記号やAdjustの接続先の切り替えではなく、こちらが出る（Eの位置と同じ扱い）
         Jump_Nav {
             display-name = "JumpNav";
             bindings = <
-&trans  &trans  &kp LC(LA(X))  &trans  &trans      &trans  &trans            &kp LC(LA(F))  &trans             &trans
-&trans  &trans  &trans         &trans  &trans      &trans  &kp LC(LA(LEFT))  &trans         &kp LC(LA(RIGHT))  &kp LC(LA(ENTER))
-&trans  &trans  &trans         &trans  &trans      &trans  &trans            &kp F19        &trans             &trans
+&trans  &trans        &kp LC(LA(X))  &trans         &trans      &trans  &trans            &kp LC(LA(F))  &trans             &trans
+&trans  &kp LC(LEFT)  &trans         &kp LC(RIGHT)  &trans      &trans  &kp LC(LA(LEFT))  &trans         &kp LC(LA(RIGHT))  &kp LC(LA(ENTER))
+&trans  &trans        &trans         &trans         &trans      &trans  &trans            &kp F19        &trans             &trans
                 &trans  &trans      &trans  &trans
             >;
         };
