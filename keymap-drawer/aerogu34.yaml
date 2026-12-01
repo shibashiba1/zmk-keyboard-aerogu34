@@ -248,7 +248,7 @@ layers:
   PadNav:
   - {t: Jump, h: toggle}
   - Ctl+Sft+TAB
-  - Ctl+UP
+  - アプリ一覧
   - Ctl+TAB
   - Ctl+J
   - Ctl+Alt+D
@@ -257,9 +257,9 @@ layers:
   - Ctl+Alt+T
   - Ctl+Alt+G
   - {t: ▽, type: trans}
-  - Ctl+LEFT
+  - 前のアプリ
   - Sft+Gui+T
-  - Ctl+RIGHT
+  - 次のアプリ
   - SPACE
   - Ctl+K
   - 窓 左
@@ -467,9 +467,9 @@ layers:
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
+  - Ctl+LEFT
   - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
-  - {t: ▽, type: trans}
+  - Ctl+RIGHT
   - {t: ▽, type: trans}
   - {t: ▽, type: trans}
   - Ctl+Alt+LEFT
