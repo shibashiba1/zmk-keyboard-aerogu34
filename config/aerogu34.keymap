@@ -21,7 +21,7 @@
 //   - v1.9.5 Jumpモードの音声入力の手直し: ,+. を「iPadを日本語に → 地球儀+D → iPadを英語に戻す」の
 //     1回押しにした。始めるときも止めるときも同じキー。iPadが英語の状態で押す（言語をちょうど2回
 //     入れ替えるので、押す前の言語に戻る）。前提: iPadの設定「音声入力言語」が日本語だけ
-//     （音声入力の最中にiPadを英語に戻しても、日本語のまま聞き取りが続く。本人の実機 2026-11-27・28）
+//     （音声入力の最中にiPadを英語に戻しても、日本語のまま聞き取りが続く。実機で確認）
 //   - v1.9.6 iPadのスクロール: iPadの層（PAD）が有効な間だけ、右overlayの部品がスクロールを縮める
 //     （このファイルの変更は無し）
 //   - v1.9.7 iPadのアプリの切り替え用のキー: PadNavの E = 地球儀+↑・S/F = 地球儀+←／→ を送る
@@ -29,6 +29,8 @@
 //     キーボードが保証するのは、このキーを送る所まで）。Jumpモード中は、同じ位置を母艦用のキーのまま残す
 //     （E = Mission Controlの合図・S/F = Ctrl+←／→。Jump Nav層）。
 //     iPadのスクロール縮小は、右overlayの pscrl2・jscrl3（v1.9.6の pscroll・jscrl2 から値と名前を変えた）
+//   - v1.9.8 iPadのスクロールをもう一段遅く: 右overlayの pscrl3・jscrl4（v1.9.7の pscrl2・jscrl3 から
+//     値と名前を変えた）。このファイルの変更は、説明の行だけ
 // =====================================================================
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 150
@@ -46,14 +48,14 @@
 #define WIN_NAV  3
 #define AND      4
 #define AND_NAV  5
-#define PAD      6   // 右overlayのpscrl2（iPadのスクロール縮小）がBIT(6)で連動
+#define PAD      6   // 右overlayのpscrl3（iPadのスクロール縮小）がBIT(6)で連動
 #define PAD_NAV  7
 #define SYM      8   // 記号＋テンキー（右overlayのスクロール指定と連動）
 #define FUN      9
 #define ADJ      10  // SYM+FUN同時押しで出現
 #define MSE      11  // 自動マウスレイヤー（右overlayのAML指定と連動）
 // ---- Jumpモード（v1.9）。12以降は「透過が基本」の上乗せ層 ----
-#define JUMP     12  // PadNavのQで入切。右overlayのjscrl3（Jumpモードのスクロール縮小）がBIT(12)で連動
+#define JUMP     12  // PadNavのQで入切。右overlayのjscrl4（Jumpモードのスクロール縮小）がBIT(12)で連動
 #define JUMP_NAV 13  // 以下4つは条件付きレイヤー（JUMPと対の層が両方有効な間だけ自動で重なる）。
 #define JUMP_SYM 14  //   コンボは「最上位の有効層」で判定されるため、Nav/Sym/Fn/Mseの間は
 #define JUMP_FUN 15  //   これらが最上位になり、Jump用コンボが誤発動しない
@@ -147,7 +149,7 @@
 
         // Jumpモード用のTab（v1.9.2）
         // iPadにつないだキーボードの素のTabは、Jump Desktop経由では母艦で効かなかった
-        // （2026-11-16 の実機。原因は未確定）。Jumpモード中のS+Dは、Tabの合図（Ctrl+Option+Y）を送り、
+        // （実機で確認。原因は未確定）。Jumpモード中のS+Dは、Tabの合図（Ctrl+Option+Y）を送り、
         // 母艦のBetterTouchToolがTabに変換する。Shiftを押していれば Ctrl+Option+Shift+Y（＝Shift+Tab用）。
         // Option・Ctrl・Cmd のどれかを押している間は、今までどおりTabを送る（押している修飾キーは残す）
         // ＝Option+Tab（Jump Desktopが母艦のアプリ切替に変換する）・Ctrl+Tab・Cmd+Tab（iPadのアプリ切替）はそのまま。
@@ -209,8 +211,8 @@
 
         // カンマ+ピリオド = 音声入力の開始・終了（Jumpモード用・v1.9.4。v1.9.5で作り替え）
         // iPadを日本語に切り替える → 地球儀+D → iPadを英語に戻す、を1回で行う（&jump_dict）。
-        // 地球儀+Dは、iPadが日本語のときだけ効く（英語のときは始まらない。本人の実機 2026-11-28）。
-        // 音声入力は、最中にiPadを英語に戻しても日本語のまま続く（本人の実機 2026-11-27・28）。
+        // 地球儀+Dは、iPadが日本語のときだけ効く（英語のときは始まらない。実機で確認）。
+        // 音声入力は、最中にiPadを英語に戻しても日本語のまま続く（実機で確認）。
         // ＝始めるときも止めるときも同じ並びで済み、英語から押せば、押し終わるとiPadは英語に戻っている
         dictation_jump {
             bindings = <&jump_dict>;
@@ -336,7 +338,7 @@
 
         // JumpモードのAlfred用（v1.9.4）: Cmdを離す → 0.05秒待つ → 合図（Ctrl+Option+L）を0.1秒出す。
         // v1.9.3までは「Cmdを隠すのと合図を出すのが同じ瞬間・合図の長さはSpaceを押している間」で、
-        // iPad→Jump Desktop→母艦の経路で、できたりできなかったりした（本人の実機 2026-11-25）。
+        // iPad→Jump Desktop→母艦の経路で、できたりできなかったりした（実機で確認）。
         // このキーボードのCmdはLGUIだけ（X と . の長押し）。Cmdのキーを押したままでも、ここでCmdは
         // 離した扱いになる（続けてもう一度Alfredを出すには、Cmdを押し直す）
         jump_alfred: jump_alfred {
@@ -368,7 +370,7 @@
 
         // iPadのキーボードの言語の切り替え（v1.9.4）: Ctrl+Space を0.06秒で1回だけ送る。
         // キーを押し続けても1回だけ（押している間じゅうCtrl+Spaceを出し続けると、iPadが言語の
-        // 一覧を出したり、何度も切り替えたりするおそれがあるため。Codexの9回目の指摘）
+        // 一覧を出したり、何度も切り替えたりするおそれがあるため）
         ipad_lang: ipad_lang {
             compatible = "zmk,behavior-macro";
             #binding-cells = <0>;
