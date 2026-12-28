@@ -31,6 +31,12 @@
 //     iPadのスクロール縮小は、右overlayの pscrl2・jscrl3（v1.9.6の pscroll・jscrl2 から値と名前を変えた）
 //   - v1.9.8 iPadのスクロールをもう一段遅く: 右overlayの pscrl3・jscrl4（v1.9.7の pscrl2・jscrl3 から
 //     値と名前を変えた）。このファイルの変更は、説明の行だけ
+//   - v1.9.9 iPadの前方削除用のキー: iPadの層（PAD）が有効で、Jumpモードではない間だけ、
+//     Sym＋右親指の内側（Sym層でDeleteを送る位置）から Ctrl+D を送る（Pad Sym層＝17）。
+//     （iPadで、カーソルの右の1文字を消すショートカットとして使う想定。
+//     キーボードが保証するのは、このキーを送る所まで）。Jumpモード中は、同じ位置から今までどおり
+//     Deleteを送る（Jump Del層＝18）。Mac・Win・Androidの層と、層0〜16の番号・キーの中身は変えない。
+//     右手のconfで、層18のLEDの色を緑にした（Jumpモード中にSymを押している間も、緑のままにするため）
 // =====================================================================
 
 #define ZMK_POINTING_DEFAULT_SCRL_VAL 150
@@ -58,8 +64,11 @@
 #define JUMP     12  // PadNavのQで入切。右overlayのjscrl4（Jumpモードのスクロール縮小）がBIT(12)で連動
 #define JUMP_NAV 13  // 以下4つは条件付きレイヤー（JUMPと対の層が両方有効な間だけ自動で重なる）。
 #define JUMP_SYM 14  //   コンボは「最上位の有効層」で判定されるため、Nav/Sym/Fn/Mseの間は
-#define JUMP_FUN 15  //   これらが最上位になり、Jump用コンボが誤発動しない
+#define JUMP_FUN 15  //   これら（Symの間は、v1.9.9から下のJUMP_DEL）が最上位になり、Jump用コンボが誤発動しない
 #define JUMP_MSE 16  //   （例: Sym層で"45"や"23"を速く打っても、かな・音声入力に化けない）
+// ---- iPadの前方削除用（v1.9.9）。どちらも条件付きレイヤーで、キーを置くのは右親指の内側の1か所だけ ----
+#define PAD_SYM  17  // PADとSYMが両方有効な間だけ自動で重なる。Sym層でDeleteを送る位置から Ctrl+D を送る
+#define JUMP_DEL 18  // JUMPとSYMが両方有効な間だけ自動で重なる。同じ位置をDeleteに戻す（PAD_SYMより上に置く）
 
 // ---- キー位置（hold-trigger用） ----
 //  0  1  2  3  4   |   5  6  7  8  9
@@ -560,7 +569,8 @@
         };
 
         // ============ 14: Jump Sym（JUMP＋SYMで自動） ============
-        // Sym中の最上位層をここにして、Jump用コンボを止めるための層
+        // Sym中にJUMP層より上の層を有効にして、Jump用コンボを止めるための層
+        // （v1.9.9から、Sym中の最上位はJump Del層＝18。コンボが止まるのは今までと同じ）
         // v1.9.3: 右手の I/J/L/;/, に、Sym層（8）と同じキーを置いた（8・4・6・+・2）。
         //         Jump Nav層（13）に母艦用のキーを置いたので、ナビとSymを同時に押したときに
         //         そちらが勝たないようにするため。Sym層のこの5か所を変えるときは、ここも同じにする
@@ -591,7 +601,8 @@
         };
 
         // ============ 16: Jump Mouse（JUMP＋MSEで自動） ============
-        // 玉を動かしている間の最上位層をここにして、Jump用コンボを止めるための層
+        // 玉を動かしている間にJUMP層より上の層を有効にして、Jump用コンボを止めるための層
+        // （v1.9.9から、玉を動かしながらSymも押している間の最上位は、Jump Del層＝18。コンボが止まるのは今までと同じ）
         // v1.9.3: 右手の I/J/L に、Mouse層（11）と同じクリックを置いた（中・左・右）。
         //         理由はJump Symと同じ（ナビを押したまま玉を動かしたときに、Jump Nav層が勝たないようにする）。
         //         Mouse層のクリックの位置を変えるときは、ここも同じにする
@@ -602,6 +613,36 @@
 &trans  &trans  &trans  &trans  &trans      &trans  &mkp MB1  &trans    &mkp MB2  &trans
 &trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
                 &trans  &trans      &trans  &trans
+            >;
+        };
+
+        // ============ 17: Pad Sym（PAD＋SYMで自動・v1.9.9） ============
+        // 右親指の内側（Sym層でDeleteを送る位置）= Ctrl+D を送る。ほかは全て透過。
+        // iPadで、カーソルの右の1文字を消すショートカットとして使う想定
+        // （キーボードが保証するのは、このキーを送る所まで）。
+        // PADが有効な間だけ重なるので、Mac・Win・Androidの層では、同じ位置からDeleteを送るまま
+        Pad_Sym {
+            display-name = "PadSym";
+            bindings = <
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+                &trans  &trans      &kp LC(D)  &trans
+            >;
+        };
+
+        // ============ 18: Jump Del（JUMP＋SYMで自動・v1.9.9） ============
+        // 右親指の内側 = Delete。ほかは全て透過。
+        // JumpモードはPADの上に重なる（Jumpモード中もPADは有効）ので、Symを押すとPad Sym層（17）も重なる。
+        // それより上のここに同じ位置のDeleteを置いて、Jumpモード中の動きを変えないようにした。
+        // Sym層（8）のこの位置を変えるときは、ここも同じにする
+        Jump_Del {
+            display-name = "JumpDel";
+            bindings = <
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+&trans  &trans  &trans  &trans  &trans      &trans  &trans  &trans  &trans  &trans
+                &trans  &trans      &kp DEL  &trans
             >;
         };
     };
@@ -633,6 +674,18 @@
         jump_mse {
             if-layers = <MSE JUMP>;
             then-layer = <JUMP_MSE>;
+        };
+
+        // v1.9.9: iPadの前方削除用。PADが有効な間にSymを押すと、Pad Sym層が重なる。
+        //         Jumpモード中は、さらに上にJump Del層が重なる（if-layersは上のjump_symと同じ）
+        pad_sym {
+            if-layers = <PAD SYM>;
+            then-layer = <PAD_SYM>;
+        };
+
+        jump_del {
+            if-layers = <SYM JUMP>;
+            then-layer = <JUMP_DEL>;
         };
     };
 };
